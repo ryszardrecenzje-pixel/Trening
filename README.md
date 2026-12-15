@@ -1,4 +1,42 @@
-# 🏋️ Home Workout – Trening w domu
+# 🏋️ Trening w domu
+
+## Wersja 2.0 – aplikacja na telefon (folder `docs/`)
+
+Nowa wersja działa w przeglądarce i instaluje się na telefonie jak zwykła aplikacja (PWA).
+**Dane zapisują się w pamięci telefonu** – nie znikają po zamknięciu ani po ponownym uruchomieniu.
+
+- Mapa ciała (przód i tył) – dotykasz mięśni, które chcesz trenować; gotowe zestawy: Góra, Dół, Push, Pull, Brzuch, Ramiona, Sugerowane
+- „Sugerowane” wybiera partie, które najdłużej odpoczywały; mapa pokazuje mięśnie trenowane w ostatnich 48 h
+- Cel (mięśnie / siła / spalanie / kondycja), czas 10–60 min, poziom, sprzęt, rozgrzewka
+- Podgląd planu: zamiana, usuwanie i dodawanie ćwiczeń, zapisywanie ulubionych treningów
+- Odtwarzacz: odliczanie 3-2-1, stoper, automatyczne przerwy, dźwięki, lektor po polsku, wibracje, ekran nie gaśnie
+- Zapis powtórzeń i ciężaru, rekordy, RPE, notatki
+- Postępy: cel tygodniowy, seria dni, minuty z 8 tygodni, serie na partie mięśni, kalendarz, historia
+- Działa offline; kopia zapasowa do pliku (wczyta też kopię ze starej wersji Streamlit)
+
+### Uruchomienie
+
+GitHub → **Settings → Pages** → Source: *Deploy from a branch* → Branch: `main`, folder `/docs` → Save.
+Po minucie aplikacja będzie pod adresem `https://<użytkownik>.github.io/trening/`.
+Na telefonie: otwórz adres → iPhone: Udostępnij → „Do ekranu początkowego”; Android: ⋮ → „Zainstaluj aplikację”.
+
+Lokalnie: `python -m http.server -d docs 8000` i wejdź na http://localhost:8000
+
+### Pliki
+
+```
+docs/index.html          strona aplikacji
+docs/app.js              cała logika (generator, odtwarzacz, statystyki, zapis)
+docs/styles.css          wygląd
+docs/exercises.js        baza 85 ćwiczeń z przypisanymi mięśniami
+docs/sw.js               tryb offline
+docs/manifest.webmanifest, docs/icons/   instalacja na telefonie
+```
+
+---
+
+## Wersja 1 – Streamlit (bez zmian)
+
 
 Streamlit + opcjonalnie **Supabase** (historia, ulubione, ustawienia).
 

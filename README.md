@@ -12,6 +12,10 @@ Nowa wersja działa w przeglądarce i instaluje się na telefonie jak zwykła ap
 - Odtwarzacz: odliczanie 3-2-1, stoper, automatyczne przerwy, dźwięki, lektor po polsku, wibracje, ekran nie gaśnie
 - Zapis powtórzeń i ciężaru, rekordy, RPE, notatki
 - Postępy: cel tygodniowy, seria dni, minuty z 8 tygodni, serie na partie mięśni, kalendarz, historia
+- Plan tygodnia (dni treningowe → automatyczny podział Góra/Dół/Push/Pull) i przypomnienia jako plik kalendarza (.ics)
+- Automatyczna progresja: +powtórzenia / +sekundy / +kg, gdy ostatnio poszło łatwo
+- Tryby: serie, obwód 40/20, Tabata 20/10; rozciąganie na koniec dobrane do trenowanych partii
+- Wykres postępu każdego ćwiczenia, pomiary ciała (waga, obwody) z wykresem
 - Działa offline; kopia zapasowa do pliku (wczyta też kopię ze starej wersji Streamlit)
 
 ### Uruchomienie
@@ -28,7 +32,7 @@ Lokalnie: `python -m http.server -d docs 8000` i wejdź na http://localhost:8000
 docs/index.html          strona aplikacji
 docs/app.js              cała logika (generator, odtwarzacz, statystyki, zapis)
 docs/styles.css          wygląd
-docs/exercises.js        baza 85 ćwiczeń z przypisanymi mięśniami
+docs/exercises.js        baza 186 ćwiczeń (w tym 18 rozciągających) z przypisanymi mięśniami
 docs/sw.js               tryb offline
 docs/manifest.webmanifest, docs/icons/   instalacja na telefonie
 ```

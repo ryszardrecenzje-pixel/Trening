@@ -32,8 +32,8 @@ const GOALS = {
 };
 const GOAL_NAMES = {...Object.fromEntries(Object.entries(GOALS).map(([k,v])=>[k,v.name])), fullbody:'Obwód FBW'};
 const DURATIONS = [10,15,20,30,45,60];
-const CARDIO_IDS = ['burpee','mountain_climber','jump_squat','high_knees','jumping_jack','bear_crawl','db_swing','db_thruster','shadow_boxing','jump_rope'];
-const WARMUP_IDS = ['jumping_jack','high_knees','inchworm','glute_bridge','bird_dog','squat','shadow_boxing','calf_raise'];
+const CARDIO_IDS = ['burpee','mountain_climber','jump_squat','high_knees','jumping_jack','bear_crawl','db_swing','db_thruster','shadow_boxing','jump_rope','lunge_jump','db_burpee'];
+const WARMUP_IDS = ['jumping_jack','high_knees','inchworm','glute_bridge','bird_dog','squat','shadow_boxing','calf_raise','ski_step','step_back_forth','scapula_pushup','bridge_march','wall_pushup'];
 const GROUP_ROT = {
   muscle:['chest','back','legs','shoulders','arms','core'],
   strength:['legs','chest','back','shoulders','arms','core'],
@@ -156,7 +156,7 @@ function generate(plan){
     let si=0, misses=0;
     while(items.length<16 && misses<slots.length){
       const slot = slots[si % slots.length]; si++;
-      const scored = P.filter(e=>!used.has(e.id)).map(e=>[e, slot.score(e) + (recent.has(e.id)?-.5:0)]).filter(x=>x[1]>0);
+      const scored = P.filter(e=>!used.has(e.id)).map(e=>[e, slot.score(e) + (recent.has(e.id)?-.5:0) + (e.level===plan.level?.4:LV.indexOf(plan.level)-LV.indexOf(e.level)>1?-.4:0)]).filter(x=>x[1]>0);
       if(!scored.length){ misses++; continue; }
       misses=0;
       const best = Math.max(...scored.map(x=>x[1]));
@@ -383,7 +383,7 @@ function viewSettings(){
     <p style="margin:${installEvt?'10px':0} 0 0;font-size:15px"><b>iPhone:</b> w Safari dotknij Udostępnij, potem „Do ekranu początkowego”.<br><b>Android:</b> w Chrome menu ⋮, potem „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.</p>
     <p class="muted" style="font-size:13px;margin:8px 0 0">Po instalacji aplikacja otwiera się jak zwykła apka i działa offline.</p>`}</div>
   <h2>Pozostałe</h2><div class="row wrap"><button class="btn sm" data-act="onboard">Pokaż powitanie</button><button class="btn sm danger" data-act="wipe">Usuń wszystkie dane</button></div>
-  <p class="muted" style="font-size:12px;margin-top:20px">Trening · wersja 2.0 · animacje ćwiczeń: ExerciseGymGifsDB</p>`;
+  <p class="muted" style="font-size:12px;margin-top:20px">Trening · wersja 2.1 · animacje ćwiczeń: ExerciseGymGifsDB</p>`;
 }
 function equipGrid(){
   return `<div class="eq-grid">${Object.entries(EQUIP).map(([k,v])=>`<button class="eq${S.equipment.includes(k)?' on':''}" data-act="eq" data-v="${k}" ${k==='bodyweight'?'aria-disabled="true"':''}><span>${v}</span><span class="dot">${S.equipment.includes(k)?ico('check'):''}</span></button>`).join('')}</div>`;

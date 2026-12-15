@@ -127,6 +127,14 @@ function pool(plan){
   }
   return p;
 }
+/* pula do treningu: gdy wybrane są partie, a filtr sprzętu daje za mało ćwiczeń na nie,
+   dołóż ćwiczenia z resztą sprzętu — ale tylko na wybrane partie */
+function planPool(plan){
+  const P = pool(plan);
+  if(!plan.parts?.length || !plan.focus || plan.focus==='all') return P;
+  const ids = new Set(P.map(e=>e.id));
+  return [...P, ...pool({...plan, focus:'all'}).filter(e=>!ids.has(e.id) && plan.parts.includes(e.parts[0]))];
+}
 function prescribe(e, plan, wu=false){
   const g=GOALS[plan.goal]||GOALS.muscle, li=LV.indexOf(plan.level);
   if(e.group==='stretch') return {id:e.id, sets:1, rest:5, wu:true, cd:true, sec:30, reps:null};
@@ -142,7 +150,8 @@ const totalSec = items => items.reduce((a,it)=>a+itemSec(it),0);
 function kcalOf(items){ return Math.round(items.reduce((a,it)=>a + it.sets*workSec(it)/60*(EX[it.id]?.kcal||6)*1.1 + it.sets*it.rest/60*1.6,0)); }
 
 function generate(plan){
-  const P = pool(plan);
+  const P = planPool(plan);
+  const fb = e => plan.focus && plan.focus!=='all' && e.eq.includes(plan.focus) ? .6 : 0;
   const recent = new Set((S.history[0]?.ex||[]).map(x=>x.id));
   const used = new Set();
   const items = [];
@@ -154,7 +163,7 @@ function generate(plan){
   // sloty: partie (wybrane) albo rotacja grup zależna od celu
   let slots;
   if(plan.parts.length){
-    slots = shuffle(plan.parts).map(p=>({score:e=>isCardio(e)?0:e.parts[0]===p?3:e.parts.includes(p)?1:0}));
+    slots = shuffle(plan.parts).map(p=>({score:e=>isCardio(e)?0:e.parts[0]===p?3+fb(e):0}));
     if(plan.cardio) slots.splice(Math.min(2,slots.length),0,{score:e=>isCardio(e)?3:0});
   } else {
     const rot=[...(GROUP_ROT[plan.goal]||GROUP_ROT.muscle)];
@@ -264,7 +273,7 @@ function progressItem(it, plan){
 function alternativeFor(it, w){
   const e=EX[it.id], inW=new Set(w.items.map(x=>x.id));
   if(e.group==='stretch'){ const c=EXERCISES.filter(x=>x.group==='stretch'&&!inW.has(x.id)&&x.parts.some(p=>e.parts.includes(p))); return c.length?rnd(c):null; }
-  const P = pool(w.plan).filter(x=>!inW.has(x.id));
+  const P = planPool(w.plan).filter(x=>!inW.has(x.id));
   let c = P.filter(x=>x.parts[0]===e.parts[0]);
   if(!c.length) c = P.filter(x=>x.parts.includes(e.parts[0]));
   if(!c.length) c = P.filter(x=>x.group===e.group);
@@ -586,7 +595,7 @@ function onboarding(){
 }
 function addExSheet(){
   const inW=new Set(S.draft.items.map(x=>x.id));
-  const list=pool(S.draft.plan).filter(e=>!inW.has(e.id)).sort((a,b)=>a.name.localeCompare(b.name,'pl'));
+  const list=planPool(S.draft.plan).filter(e=>!inW.has(e.id)).sort((a,b)=>a.name.localeCompare(b.name,'pl'));
   sheet(`<div class="row between"><h2 style="margin:0">Dodaj ćwiczenie</h2><button class="ibtn" data-act="closeSheet" aria-label="Zamknij">${ico('x')}</button></div><div style="margin-top:12px">`+
    list.map(e=>`<button class="lib-item" data-act="addThis" data-id="${e.id}"><span class="lvl ${e.level}"></span><span class="grow"><h3>${esc(e.name)}</h3><p>${e.parts.slice(0,2).map(p=>PARTS[p]).join(' · ')}</p></span>${ico('plus')}</button>`).join('')+'</div>');
 }
@@ -786,7 +795,12 @@ function download(name, text, type='application/json'){
 }
 
 /* ───────────── Zdarzenia ───────────── */
-function setParts(parts){ S.plan.parts=parts; save(); render(); }
+function setParts(parts){
+  S.plan.parts=parts;
+  // ułożony (jeszcze nie rozpoczęty) trening od razu dopasuj do nowo wybranych partii
+  if(S.draft && !S.active) S.draft=generate({...S.plan});
+  save(); render();
+}
 function togglePart(p){ const s=new Set(S.plan.parts); s.has(p)?s.delete(p):s.add(p); setParts(Object.keys(PARTS).filter(x=>s.has(x))); }
 
 document.addEventListener('click', ev=>{

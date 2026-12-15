@@ -581,9 +581,9 @@ function drawPlayer(){
     <div class="pl-top"><button class="ibtn" data-act="exit" aria-label="Zakończ">${ico('x')}</button><div class="pl-prog"><i style="width:${doneSets/totalSets*100}%"></i></div><span class="muted" style="font-size:14px;font-weight:700">${A.i+1}/${items.length}</span></div>
     ${rest?'':`<div><p class="pl-phase">${it.wu?'Rozgrzewka':esc(PARTS[e.parts[0]])} · seria ${A.set}/${it.sets}</p><h2>${esc(e.name)}</h2></div>`}
     ${mid}
+    <div class="pl-ctl"><button class="ibtn" data-act="jump" data-v="-1" aria-label="Poprzednie ćwiczenie" ${A.i===0?'disabled':''}>${ico('prev')}</button>${main}${sideR}</div>
     ${rest?'':`<details><summary class="muted" style="cursor:pointer;font-size:14px">Jak wykonać${e.tip?' i bezpieczeństwo':''}</summary><p style="margin:6px 0 0">${esc(e.how)}</p>${e.tip?`<p style="margin:6px 0 0;color:var(--warm)">${esc(e.tip)}</p>`:''}
       ${it.wu?'':`<button class="btn sm" style="margin-top:8px" data-act="pswap">${ico('swap')}Zamień na inne</button>`}</details>`}
-    <div class="pl-ctl"><button class="ibtn" data-act="jump" data-v="-1" aria-label="Poprzednie ćwiczenie" ${A.i===0?'disabled':''}>${ico('prev')}</button>${main}${sideR}</div>
   </div>`;
 }
 

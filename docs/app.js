@@ -228,6 +228,7 @@ function rebuildCircuit(w, ids){
 function cooldownFor(main, plan){
   const sc={};
   for(const it of main){ const e=EX[it.id]; e.parts.forEach((p,k)=>sc[p]=(sc[p]||0)+(k?1:2)); }
+  (plan.parts||[]).forEach(p=>sc[p]=(sc[p]||0)+100); // najpierw rozciąganie wybranych partii
   const top=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]), st=EXERCISES.filter(e=>e.group==='stretch'), used=new Set(), out=[];
   const n=plan.duration<=15?3:4;
   for(const p of top){ if(out.length>=n) break;

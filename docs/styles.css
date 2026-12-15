@@ -141,7 +141,7 @@ textarea{min-height:80px;resize:vertical}
 /* sheet & toast */
 .sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.6)}
-.sheet-card{position:relative;width:100%;max-width:560px;max-height:92dvh;overflow:auto;background:var(--s1);border-radius:24px 24px 0 0;border:1px solid var(--line);padding:18px 16px calc(20px + var(--safe-b));animation:up .22s ease-out}
+.sheet-card{position:relative;width:100%;max-width:560px;max-height:calc(var(--vh,1dvh)*92);overflow:auto;background:var(--s1);border-radius:24px 24px 0 0;border:1px solid var(--line);padding:18px 16px calc(20px + var(--safe-b));animation:up .22s ease-out}
 .sheet-card h2{margin-top:4px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .toast{position:fixed;left:50%;bottom:calc(92px + var(--safe-b));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);font-weight:700;padding:10px 16px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center;font-size:14px}
@@ -198,3 +198,31 @@ textarea{min-height:80px;resize:vertical}
 .chart .ln{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .chart circle{fill:var(--s1);stroke:var(--acc);stroke-width:2}
 .chart circle.last{fill:var(--acc)}
+
+/* 2.3: wygląd jak aplikacja na telefonie */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior-y:none;touch-action:manipulation}
+button,.chip,.eq,.lib-item,.tabs,.seg,.stat,.ex,.week{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{transition:transform .12s ease,background-color .15s}
+button:active:not(:disabled){transform:scale(.96)}
+.tabs button:active,.lib-item:active,.ex button:active{transform:scale(.98)}
+button:disabled{opacity:.35}
+.tabs button{position:relative}
+.tabs button.on::before{content:"";position:absolute;top:4px;width:56px;height:30px;border-radius:999px;background:color-mix(in srgb,var(--acc) 16%,transparent);z-index:-1}
+.tabs button svg{margin-top:4px}
+.presets{margin:0 -16px;padding-left:16px;padding-right:16px;scroll-padding:16px;-webkit-mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 24px),transparent)}
+.sheet-card::before{content:"";display:block;width:40px;height:5px;border-radius:9px;background:var(--s3);margin:-8px auto 12px}
+.sheet-card{overscroll-behavior:contain;touch-action:pan-y}
+.seg button{font-size:13.5px;line-height:1.2}
+@media (max-width:380px){
+  #app{padding-left:12px;padding-right:12px}
+  .top h1{font-size:30px}
+  .seg button{font-size:12.5px;padding:4px 2px}
+  .stat b{font-size:21px}
+  .presets{margin:0 -12px;padding-left:12px;padding-right:12px}
+  .hbar{grid-template-columns:84px 1fr 36px;font-size:13px}
+}
+/* odtwarzacz: duża animacja, przyciski zaraz pod nią */
+.pl .media .gif,.pl .media .gif-miss{width:100%;height:calc(var(--vh,1dvh)*48);max-height:520px;min-height:220px;aspect-ratio:auto}
+.pl .media .gif{object-fit:contain}
+.pl.rest .clock{margin-top:4vh}

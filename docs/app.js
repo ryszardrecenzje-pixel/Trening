@@ -467,7 +467,7 @@ function viewSettings(){
     <p style="margin:${installEvt?'10px':0} 0 0;font-size:15px"><b>iPhone:</b> w Safari dotknij Udostępnij, potem „Do ekranu początkowego”.<br><b>Android:</b> w Chrome menu ⋮, potem „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.</p>
     <p class="muted" style="font-size:13px;margin:8px 0 0">Po instalacji aplikacja otwiera się jak zwykła apka i działa offline.</p>`}</div>
   <h2>Pozostałe</h2><div class="row wrap"><button class="btn sm" data-act="onboard">Pokaż powitanie</button><button class="btn sm danger" data-act="wipe">Usuń wszystkie dane</button></div>
-  <p class="muted" style="font-size:12px;margin-top:20px">Trening · wersja 2.2 · animacje ćwiczeń: ExerciseGymGifsDB</p>`;
+  <p class="muted" style="font-size:12px;margin-top:20px">Trening · wersja 2.3 · animacje ćwiczeń: ExerciseGymGifsDB</p>`;
 }
 function equipGrid(){
   return `<div class="eq-grid">${Object.entries(EQUIP).map(([k,v])=>`<button class="eq${S.equipment.includes(k)?' on':''}" data-act="eq" data-v="${k}" ${k==='bodyweight'?'aria-disabled="true"':''}><span>${v}</span><span class="dot">${S.equipment.includes(k)?ico('check'):''}</span></button>`).join('')}</div>`;
@@ -878,6 +878,12 @@ document.addEventListener('click', ev=>{
     case 'askDiscard': confirmSheet('Nie zapisywać treningu?','Ten trening nie pojawi się w historii.','Nie zapisuj',discardWorkout); break;
   }
 });
+document.addEventListener('pointerdown', ev=>{ if(ev.target.closest('button,[data-part],.eq,.chip')) buzz(8); }, {passive:true});
+{ let y0=null, card=null;
+  document.addEventListener('touchstart', ev=>{ card=ev.target.closest('.sheet-card'); y0 = card && card.scrollTop<=0 ? ev.touches[0].clientY : null; }, {passive:true});
+  document.addEventListener('touchmove', ev=>{ if(y0==null) return; const dy=ev.touches[0].clientY-y0; if(dy>0) card.style.transform=`translateY(${dy}px)`; }, {passive:true});
+  document.addEventListener('touchend', ev=>{ if(y0==null) return; const dy=ev.changedTouches[0].clientY-y0; card.style.transform=''; y0=null; if(dy>110) closeSheet(); });
+}
 document.addEventListener('keydown', ev=>{
   if((ev.key==='Enter'||ev.key===' ') && ev.target.dataset?.part){ ev.preventDefault(); togglePart(ev.target.dataset.part); }
   if(ev.key==='Escape' && !$('#sheet').hidden) closeSheet();

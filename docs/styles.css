@@ -226,3 +226,8 @@ button:disabled{opacity:.35}
 .pl .media .gif,.pl .media .gif-miss{width:100%;height:calc(var(--vh,1dvh)*48);max-height:520px;min-height:220px;aspect-ratio:auto}
 .pl .media .gif{object-fit:contain}
 .pl.rest .clock{margin-top:4vh}
+
+.gif{background:#fff}
+.pl .kg .ibtn{width:44px;height:44px}
+.pl.prep .media .gif,.pl.prep .media .gif-miss{height:calc(var(--vh,1dvh)*32);min-height:180px}
+.pl.prep .stepper output{font-size:46px}

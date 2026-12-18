@@ -98,7 +98,7 @@ const partsLabel = ps => ps.length ? ps.map(p=>PARTS[p]).join(', ') : 'Całe cia
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2200); }
 function gifHTML(e, cls='gif'){
   if(!e.gif) return `<div class="gif-miss">Brak animacji – wykonaj według opisu.</div>`;
-  return `<img class="${cls}" src="${esc(e.gif)}" alt="${esc(e.name)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;gif-miss&quot;>Animacja niedostępna offline – wykonaj według opisu.</div>'">`;
+  return `<img class="${cls}" src="${esc(e.gif)}" alt="${esc(e.name)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;gif-miss&quot;>Animacja się nie wczytała – wykonaj według opisu.</div>'">`;
 }
 
 /* ───────────── Historia: ostatni trening każdej partii ───────────── */
@@ -157,7 +157,7 @@ function generate(plan){
   const items = [];
   let warm=[];
   if(plan.warmup){
-    warm = shuffle(P.filter(e=>WARMUP_IDS.includes(e.id))).slice(0,plan.duration<=15?2:3).map(e=>prescribe(e,plan,true));
+    warm = warmupFor(plan);
     warm.forEach(w=>used.add(w.id));
   }
   // sloty: partie (wybrane) albo rotacja grup zależna od celu
@@ -213,6 +213,10 @@ function generate(plan){
   } else main=ordered.map(it=>progressItem(it,plan));
   const cool = plan.cooldown ? cooldownFor(main, plan) : [];
   return {id:'w'+Date.now(), created:new Date().toISOString(), name, plan:structuredClone(plan), items:[...warm,...main,...cool]};
+}
+function warmupFor(plan){
+  const c = EXERCISES.filter(e=>WARMUP_IDS.includes(e.id) && e.eq.every(q=>S.equipment.includes(q)));
+  return shuffle(c).slice(0,plan.duration<=15?2:3).map(e=>prescribe(e,plan,true));
 }
 function circuitItems(ids, plan, rounds){
   const c=MODES[plan.mode], out=[];
@@ -472,12 +476,14 @@ function viewSettings(){
     <div class="row wrap"><button class="btn sm" data-act="export">Zapisz kopię do pliku</button>${navigator.canShare?`<button class="btn sm" data-act="share">Udostępnij kopię</button>`:''}
     <label class="btn sm">Wczytaj kopię<input type="file" accept=".json,application/json" data-act="import" hidden></label></div>
     <p class="muted" style="font-size:13px;margin:10px 0 0">Wczytasz też plik kopii ze starej wersji aplikacji (Streamlit).</p></div>
+  <h2>Animacje ćwiczeń</h2><div class="card"><p style="margin:0 0 10px">Animacje są częścią aplikacji. Pobierz je wszystkie naraz (ok. 16 MB), żeby działały bez internetu.</p>
+    <button class="btn sm" data-act="dlAnim" id="dlAnim">Pobierz animacje do pracy offline</button></div>
   <h2>Zainstaluj na telefonie</h2><div class="card">${standalone?'<p style="margin:0">Aplikacja jest zainstalowana. Działa także bez internetu.</p>':
     `${installEvt?`<button class="btn pri block" data-act="install">Zainstaluj aplikację</button>`:''}
     <p style="margin:${installEvt?'10px':0} 0 0;font-size:15px"><b>iPhone:</b> w Safari dotknij Udostępnij, potem „Do ekranu początkowego”.<br><b>Android:</b> w Chrome menu ⋮, potem „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.</p>
     <p class="muted" style="font-size:13px;margin:8px 0 0">Po instalacji aplikacja otwiera się jak zwykła apka i działa offline.</p>`}</div>
   <h2>Pozostałe</h2><div class="row wrap"><button class="btn sm" data-act="onboard">Pokaż powitanie</button><button class="btn sm danger" data-act="wipe">Usuń wszystkie dane</button></div>
-  <p class="muted" style="font-size:12px;margin-top:20px">Trening · wersja 2.3 · animacje ćwiczeń: ExerciseGymGifsDB</p>`;
+  <p class="muted" style="font-size:12px;margin-top:20px">Trening · wersja 2.4 · animacje ćwiczeń: ExerciseGymGifsDB</p>`;
 }
 function equipGrid(){
   return `<div class="eq-grid">${Object.entries(EQUIP).map(([k,v])=>`<button class="eq${S.equipment.includes(k)?' on':''}" data-act="eq" data-v="${k}" ${k==='bodyweight'?'aria-disabled="true"':''}><span>${v}</span><span class="dot">${S.equipment.includes(k)?ico('check'):''}</span></button>`).join('')}</div>`;
@@ -636,11 +642,15 @@ function enterWork(first){
   const it=cur(), e=EX[it.id];
   A.phase='work'; A.reps=it.reps; A.kg = A.kg && weighted(e) && A.kgFor===it.id ? A.kg : (it.kg || lastKg(it.id) || '');
   A.kgFor=it.id;
-  if(it.sec){ A.left=it.sec; if(it.round && !first){ A.mode='run'; A.endAt=Date.now()+it.sec*1000; lastSec=null; } else if(S.settings.autostart && !first) startReady(); else A.mode='idle'; }
+  A.prep = weighted(e) && !it.wu && A.set===1 && (!it.round || it.round===1);
+  if(A.prep){ A.mode='idle'; if(it.sec) A.left=it.sec; }
+  else if(it.sec){ A.left=it.sec; if(it.round && !first){ A.mode='run'; A.endAt=Date.now()+it.sec*1000; lastSec=null; } else if(S.settings.autostart && !first) startReady(); else A.mode='idle'; }
   else A.mode='idle';
   say(it.round||it.cd ? `${e.name}. ${it.sec} sekund.` : `${A.set===1?e.name+'. ':''}Seria ${A.set} z ${it.sets}. ${it.sec?it.sec+' sekund':it.reps+' powtórzeń'}${it.kg?', '+it.kg+' kilogramów':''}.`);
   persistA(); drawPlayer();
 }
+function lastSetInfo(id){ for(const h of S.history){ const x=(h.ex||[]).find(e=>e.id===id); const s=x?.sets?.filter(s=>s.kg); if(s?.length){ const b=s.reduce((m,q)=>q.kg>m.kg||q.kg===m.kg&&q.reps>m.reps?q:m); return `${b.kg} kg × ${b.reps} (${fmtDate(h.date)})`; } } return ''; }
+const kgFmt = v => String(Math.round((+v||0)*10)/10).replace('.',',');
 function lastKg(id){ for(const h of S.history){ const x=(h.ex||[]).find(e=>e.id===id); const s=x?.sets?.findLast?.(s=>s.kg); if(s) return s.kg; } return ''; }
 function startReady(){ unlockAudio(); A.mode='ready'; A.endAt=Date.now()+3000; lastSec=null; drawPlayer(); }
 function startRun(){ A.mode='run'; A.endAt=Date.now()+A.left*1000; lastSec=null; persistA(); drawPlayer(); }
@@ -744,6 +754,13 @@ function drawPlayer(){
       <div class="row" style="justify-content:center"><button class="btn sm" data-act="restAdd" data-v="-10">−10 s</button><button class="btn sm" data-act="restAdd" data-v="15">+15 s</button></div>
       <p class="pl-phase" style="color:var(--mut);margin-top:6px">${nx.round&&nx.round>(it.round||0)?`Koniec rundy ${it.round} · następna runda`:'Następne'}</p>
       <div class="next-up">${nxe.gif?`<img src="${esc(nxe.gif)}" alt="" onerror="this.remove()">`:''}<div><b>${esc(nxe.name)}</b><span class="muted" style="font-size:14px">${nx.round?`Runda ${nx.round}`:`Seria ${A.nextSet}/${nx.sets}`} · ${nx.sec?nx.sec+' s':nx.reps+' powt.'}${nx.kg?' · '+nx.kg+' kg':''}</span></div></div>`;
+  } else if(A.prep){
+    const last=lastSetInfo(it.id), sug=it.kg;
+    mid=`<div class="media">${gifHTML(e)}</div>
+      <div class="card" style="padding:12px 14px"><p class="pl-phase" style="margin:0 0 6px">Dobierz ciężar przed startem</p>
+      <div class="stepper"><button data-act="kg" data-v="-1" aria-label="Mniej o 1 kg">${ico('minus')}</button><output>${kgFmt(A.kg)}<small>kg ${it.sec?'· '+it.sec+' s':'· '+it.reps+' powt. × '+it.sets}</small></output><button data-act="kg" data-v="1" aria-label="Więcej o 1 kg">${ico('plus')}</button></div>
+      <div class="chips" style="justify-content:center;margin-top:10px"><button class="chip sm" data-act="kg" data-v="-0.5">−0,5</button>${sug?`<button class="chip sm${+A.kg===sug?' on':''}" data-act="kgSet" data-v="${sug}">Proponowane ${kgFmt(sug)} kg</button>`:''}<button class="chip sm" data-act="kg" data-v="0.5">+0,5</button></div>
+      ${last?`<p class="muted" style="text-align:center;font-size:13px;margin:8px 0 0">Ostatnio: ${esc(last)}</p>`:`<p class="muted" style="text-align:center;font-size:13px;margin:8px 0 0">Pierwszy raz – wybierz ciężar, z którym zrobisz wszystkie powtórzenia technicznie.</p>`}</div>`;
   } else if(it.sec){
     const rd=A.mode==='ready';
     mid=`<div class="media">${gifHTML(e)}</div>
@@ -751,16 +768,17 @@ function drawPlayer(){
   } else {
     mid=`<div class="media">${gifHTML(e)}</div>
       <div class="stepper"><button data-act="reps" data-v="-1" aria-label="Mniej">${ico('minus')}</button><output>${A.reps}<small>powtórzeń · cel ${it.reps}${it.kg?' · '+it.kg+' kg':''}</small></output><button data-act="reps" data-v="1" aria-label="Więcej">${ico('plus')}</button></div>
-      ${weighted(e)?`<div class="kg"><span>Ciężar</span><input type="number" inputmode="decimal" min="0" step="0.5" id="kg" value="${esc(A.kg)}" placeholder="0"><span>kg</span></div>`:''}`;
+      ${weighted(e)?`<div class="kg"><span>Ciężar</span><button class="ibtn" data-act="kg" data-v="-1" aria-label="Mniej o 1 kg">${ico('minus')}</button><b style="font-size:20px;color:var(--ink);min-width:70px;text-align:center">${kgFmt(A.kg)} kg</b><button class="ibtn" data-act="kg" data-v="1" aria-label="Więcej o 1 kg">${ico('plus')}</button></div>`:''}`;
   }
   let main;
-  if(rest) main=`<button class="btn pri" data-act="skipRest">${ico('next')}Pomiń przerwę</button>`;
+  if(A.prep) main=`<button class="btn pri" data-act="prepDone">${ico('check')}Zaczynam z ${kgFmt(A.kg)} kg</button>`;
+  else if(rest) main=`<button class="btn pri" data-act="skipRest">${ico('next')}Pomiń przerwę</button>`;
   else if(it.sec) main = A.mode==='run' ? `<button class="btn" data-act="pause">${ico('pause')}Pauza</button>`
      : A.mode==='ready' ? `<button class="btn" data-act="pause">${ico('pause')}Wstrzymaj</button>`
      : `<button class="btn pri" data-act="go">${ico('play')}${A.mode==='pause'?'Wznów':'Start'}</button>`;
   else main=`<button class="btn pri" data-act="setDone">${ico('check')}Seria zrobiona</button>`;
-  const sideR = (!rest && it.sec && A.mode!=='idle') ? `<button class="ibtn" data-act="setDone" aria-label="Zakończ serię">${ico('check')}</button>` : `<button class="ibtn" data-act="jump" data-v="1" aria-label="Następne ćwiczenie" ${A.i>=items.length-1?'disabled':''}>${ico('next')}</button>`;
-  P.innerHTML=`<div class="pl${rest?' rest':''}">
+  const sideR = (!rest && !A.prep && it.sec && A.mode!=='idle') ? `<button class="ibtn" data-act="setDone" aria-label="Zakończ serię">${ico('check')}</button>` : `<button class="ibtn" data-act="jump" data-v="1" aria-label="Następne ćwiczenie" ${A.i>=items.length-1?'disabled':''}>${ico('next')}</button>`;
+  P.innerHTML=`<div class="pl${rest?' rest':''}${A.prep?' prep':''}">
     <div class="pl-top"><button class="ibtn" data-act="exit" aria-label="Zakończ">${ico('x')}</button><div class="pl-prog"><i style="width:${doneSets/totalSets*100}%"></i></div><span class="muted" style="font-size:14px;font-weight:700">${A.i+1}/${items.length}</span></div>
     ${rest?'':`<div><p class="pl-phase">${it.cd?'Rozciąganie':it.wu?'Rozgrzewka':esc(PARTS[e.parts[0]])} · ${it.round?`runda ${it.round}/${roundsOf(A.w)}`:`seria ${A.set}/${it.sets}`}${it.prog&&it.prog!=='jak ostatnio'?` · <span style="color:var(--warm)">${it.prog} vs ostatnio</span>`:''}</p><h2>${esc(e.name)}</h2></div>`}
     ${mid}
@@ -867,6 +885,9 @@ document.addEventListener('click', ev=>{
         if(navigator.canShare?.({files:[f]})) navigator.share({files:[f],title:'Kopia – Trening'}).catch(()=>{}); else download(backupName(),backupJSON()); break; }
     case 'install': installEvt?.prompt(); installEvt?.userChoice.finally(()=>{installEvt=null; render();}); break;
     case 'onboard': onboarding(); break;
+    case 'dlAnim': (async()=>{ const b=$('#dlAnim'), list=[...new Set(EXERCISES.map(e=>e.gif).filter(Boolean))]; let ok=0;
+      for(let k=0;k<list.length;k++){ try{ const r=await fetch(list[k]); if(r.ok) ok++; }catch(e){} if(b) b.textContent=`Pobieranie… ${k+1}/${list.length}`; }
+      if(b) b.textContent=ok===list.length?'Wszystkie animacje są w telefonie':`Pobrano ${ok}/${list.length} – spróbuj ponownie`; })(); break;
     case 'obDone': S.onboarded=true; save(); closeSheet(); render(); askPersist(); break;
     case 'wipe': confirmSheet('Usunąć wszystkie dane?', 'Historia, rekordy i zapisane treningi znikną z tego telefonu. Najpierw zapisz kopię, jeśli chcesz je zachować.', 'Usuń wszystko', ()=>{ S=structuredClone(DEFAULT); S.onboarded=true; save(); render(); toast('Dane usunięte'); }); break;
     case 'closeSheet': closeSheet(); break;
@@ -876,8 +897,12 @@ document.addEventListener('click', ev=>{
     // odtwarzacz
     case 'go': if(A.mode==='pause') startRun(); else startReady(); break;
     case 'pause': if(A.mode==='run') A.left=(A.endAt-Date.now())/1000; else if(A.mode==='ready') A.left=cur().sec; A.mode='pause'; persistA(); drawPlayer(); break;
-    case 'setDone': unlockAudio(); if(A.mode==='run'&&A.phase==='work') A.left=(A.endAt-Date.now())/1000; { const kg=$('#kg'); if(kg) A.kg=kg.value; } beep(880,.12); finishSet(); break;
+    case 'setDone': unlockAudio(); if(A.mode==='run'&&A.phase==='work') A.left=(A.endAt-Date.now())/1000; beep(880,.12); finishSet(); break;
     case 'reps': A.reps=Math.max(0,A.reps+ +v); drawPlayer(); break;
+    case 'kg': A.kg=Math.max(0,Math.round(((+A.kg||0)+ +v)*10)/10); persistA(); drawPlayer(); break;
+    case 'kgSet': A.kg=+v; persistA(); drawPlayer(); break;
+    case 'prepDone': { unlockAudio(); A.prep=false; const it=cur(); say(`${kgFmt(A.kg)} kilogramów. ${it.sec?it.sec+' sekund':it.reps+' powtórzeń'}.`);
+      if(it.sec){ A.left=it.sec; if(S.settings.autostart) startReady(); else A.mode='idle'; } persistA(); drawPlayer(); break; }
     case 'skipRest': endRest(); break;
     case 'restAdd': A.endAt+= +v*1000; A.restTotal=Math.max(A.restTotal+ +v,1); persistA(); tick(); break;
     case 'jump': unlockAudio(); jump(+v); break;
@@ -905,8 +930,12 @@ document.addEventListener('keydown', ev=>{
 });
 document.addEventListener('change', ev=>{
   const t=ev.target, a=t.dataset.act;
-  if(a==='warmup'){ S.plan.warmup=t.checked; save(); }
-  if(a==='cooldown'){ S.plan.cooldown=t.checked; save(); }
+  if(a==='warmup'){ S.plan.warmup=t.checked;
+    if(S.draft){ const D=S.draft; D.plan.warmup=t.checked; D.items=D.items.filter(x=>!(x.wu&&!x.cd)); if(t.checked) D.items=[...warmupFor(D.plan),...D.items]; render(); toast(t.checked?'Dodano rozgrzewkę':'Usunięto rozgrzewkę'); }
+    save(); }
+  if(a==='cooldown'){ S.plan.cooldown=t.checked;
+    if(S.draft){ const D=S.draft; D.plan.cooldown=t.checked; D.items=D.items.filter(x=>!x.cd); if(t.checked) D.items=[...D.items,...cooldownFor(D.items.filter(x=>!x.wu),D.plan)]; render(); toast(t.checked?'Dodano rozciąganie':'Usunięto rozciąganie'); }
+    save(); }
   if(t.id==='weekTime'){ S.week.time=t.value||'18:00'; save(); }
   if(a==='set'){ S.settings[t.dataset.k]=t.checked; save(); if(t.dataset.k==='sound'&&t.checked){unlockAudio();beep();} }
   if(a==='libMine'){ libMine=t.checked; $('#libList').innerHTML=libListHTML(); }

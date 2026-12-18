@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // GIF-y i czcionki: najpierw pamięć podręczna
-  if (url.hostname.endsWith('jsdelivr.net') || url.hostname.includes('fonts.g')) {
+  if (url.pathname.includes('/anim/') || url.hostname.endsWith('jsdelivr.net') || url.hostname.includes('fonts.g')) {
     e.respondWith(caches.open('trening-media').then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;

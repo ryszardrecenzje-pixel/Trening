@@ -59,7 +59,7 @@ const KEY = 'trening.v1';
 const DEFAULT = {
   v:1, onboarded:false, equipment:['bodyweight'],
   plan:{goal:'muscle', duration:30, level:'intermediate', warmup:true, cooldown:true, mode:'sets', parts:[], cardio:false, focus:'all'},
-  settings:{sound:true, voice:true, vibrate:true, wake:true, autostart:true, weekly:3, progress:true},
+  settings:{sound:true, voice:true, vibrate:true, wake:true, autostart:true, weekly:3, progress:true, dbKg:5},
   week:{days:[], duration:30, time:'18:00'}, body:[],
   history:[], favorites:[], prs:{}, draft:null, active:null
 };
@@ -215,7 +215,7 @@ function generate(plan){
   return {id:'w'+Date.now(), created:new Date().toISOString(), name, plan:structuredClone(plan), items:[...warm,...main,...cool]};
 }
 function warmupFor(plan){
-  const c = EXERCISES.filter(e=>WARMUP_IDS.includes(e.id) && e.eq.every(q=>S.equipment.includes(q)));
+  const c = EXERCISES.filter(e=>WARMUP_IDS.includes(e.id) && e.eq.length===1 && e.eq[0]==='bodyweight');
   return shuffle(c).slice(0,plan.duration<=15?2:3).map(e=>prescribe(e,plan,true));
 }
 function circuitItems(ids, plan, rounds){
@@ -233,7 +233,7 @@ function cooldownFor(main, plan){
   const sc={};
   for(const it of main){ const e=EX[it.id]; e.parts.forEach((p,k)=>sc[p]=(sc[p]||0)+(k?1:2)); }
   (plan.parts||[]).forEach(p=>sc[p]=(sc[p]||0)+100); // najpierw rozciąganie wybranych partii
-  const top=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]), st=EXERCISES.filter(e=>e.group==='stretch'), used=new Set(), out=[];
+  const top=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]), st=EXERCISES.filter(e=>e.group==='stretch'&&e.eq.length===1&&e.eq[0]==='bodyweight'), used=new Set(), out=[];
   const n=plan.duration<=15?3:4;
   for(const p of top){ if(out.length>=n) break;
     const c=st.filter(e=>!used.has(e.id)&&e.id!=='st_wgs'&&e.parts[0]===p); const e=c.length?rnd(c):null;
@@ -483,7 +483,7 @@ function viewSettings(){
     <p style="margin:${installEvt?'10px':0} 0 0;font-size:15px"><b>iPhone:</b> w Safari dotknij Udostępnij, potem „Do ekranu początkowego”.<br><b>Android:</b> w Chrome menu ⋮, potem „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.</p>
     <p class="muted" style="font-size:13px;margin:8px 0 0">Po instalacji aplikacja otwiera się jak zwykła apka i działa offline.</p>`}</div>
   <h2>Pozostałe</h2><div class="row wrap"><button class="btn sm" data-act="onboard">Pokaż powitanie</button><button class="btn sm danger" data-act="wipe">Usuń wszystkie dane</button></div>
-  <p class="muted" style="font-size:12px;margin-top:20px">Trening · wersja 2.4 · animacje ćwiczeń: ExerciseGymGifsDB</p>`;
+  <p class="muted" style="font-size:12px;margin-top:20px">Trening · wersja 2.5 · animacje ćwiczeń: ExerciseGymGifsDB</p>`;
 }
 function equipGrid(){
   return `<div class="eq-grid">${Object.entries(EQUIP).map(([k,v])=>`<button class="eq${S.equipment.includes(k)?' on':''}" data-act="eq" data-v="${k}" ${k==='bodyweight'?'aria-disabled="true"':''}><span>${v}</span><span class="dot">${S.equipment.includes(k)?ico('check'):''}</span></button>`).join('')}</div>`;
@@ -575,6 +575,21 @@ function bodySheet(){
     <button class="btn pri block" style="margin-top:16px" data-act="bodySave">Zapisz pomiar</button>`);
 }
 
+/* ───────────── Ciężary przed treningiem ───────────── */
+function kgSheet(){
+  const D=S.draft, seen=new Set();
+  for(const x of D.items) if(!x.wu&&weighted(EX[x.id])&&x.kg==null) x.kg = lastKg(x.id) || +S.settings.dbKg || 0;
+  const rows=D.items.map((x,i)=>[x,i]).filter(([x])=>!x.wu&&weighted(EX[x.id])&&!seen.has(x.id)&&seen.add(x.id));
+  sheet(`<div class="row between"><h2 style="margin:0">Ciężary na dziś</h2><button class="ibtn" data-act="closeSheet" aria-label="Zamknij">${ico('x')}</button></div>
+    <p class="muted" style="margin:6px 0 12px">Ustaw ciężar raz dla wszystkich ćwiczeń albo popraw pojedyncze. W trakcie treningu nadal możesz go zmienić.</p>
+    <div class="card"><p class="pl-phase" style="margin:0 0 8px">Wszystkim ćwiczeniom z hantlami</p>
+      <div class="row" style="justify-content:center"><button class="ibtn" data-act="kgAll" data-v="-1" aria-label="Mniej">${ico('minus')}</button><b style="font-size:26px;min-width:90px;text-align:center">${kgFmt(S.settings.dbKg)} kg</b><button class="ibtn" data-act="kgAll" data-v="1" aria-label="Więcej">${ico('plus')}</button></div>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">Zmiana tutaj ustawia ten ciężar we wszystkich ćwiczeniach poniżej.</p></div>
+    <div style="margin-top:10px">${rows.map(([x,i])=>{const e=EX[x.id], last=lastSetInfo(x.id); return `<div class="ex" style="grid-template-columns:1fr auto"><div><h3>${esc(e.name)}</h3><p>${x.round?`${x.sec} s w rundzie`:`${x.sets} × ${x.sec?x.sec+' s':x.reps+' powt.'}`}${last?' · ostatnio '+esc(last.split(' (')[0]):''}</p></div>
+      <div class="row" style="gap:6px"><button class="ibtn" data-act="kgOne" data-i="${i}" data-v="-1" aria-label="Mniej">${ico('minus')}</button><b style="min-width:58px;text-align:center">${kgFmt(x.kg)} kg</b><button class="ibtn" data-act="kgOne" data-i="${i}" data-v="1" aria-label="Więcej">${ico('plus')}</button></div></div>`;}).join('')}</div>
+    <button class="btn pri block" style="margin-top:8px" data-act="kgGo">${ico('play')}Start treningu</button>`);
+}
+
 /* ───────────── Arkusze (okna) ───────────── */
 function sheet(html){ $('#sheetCard').innerHTML=html; $('#sheet').hidden=false; }
 function closeSheet(){ $('#sheet').hidden=true; }
@@ -640,9 +655,9 @@ function startWorkout(w){
 }
 function enterWork(first){
   const it=cur(), e=EX[it.id];
-  A.phase='work'; A.reps=it.reps; A.kg = A.kg && weighted(e) && A.kgFor===it.id ? A.kg : (it.kg || lastKg(it.id) || '');
+  A.phase='work'; A.reps=it.reps; A.kg = A.kg && weighted(e) && A.kgFor===it.id ? A.kg : (it.kg ?? lastKg(it.id) ?? '');
   A.kgFor=it.id;
-  A.prep = weighted(e) && !it.wu && A.set===1 && (!it.round || it.round===1);
+  A.prep = false;
   if(A.prep){ A.mode='idle'; if(it.sec) A.left=it.sec; }
   else if(it.sec){ A.left=it.sec; if(it.round && !first){ A.mode='run'; A.endAt=Date.now()+it.sec*1000; lastSec=null; } else if(S.settings.autostart && !first) startReady(); else A.mode='idle'; }
   else A.mode='idle';
@@ -764,6 +779,7 @@ function drawPlayer(){
   } else if(it.sec){
     const rd=A.mode==='ready';
     mid=`<div class="media">${gifHTML(e)}</div>
+      ${weighted(e)?`<div class="kg"><span>Ciężar</span><button class="ibtn" data-act="kg" data-v="-1" aria-label="Mniej o 1 kg">${ico('minus')}</button><b style="font-size:20px;color:var(--ink);min-width:70px;text-align:center">${kgFmt(A.kg)} kg</b><button class="ibtn" data-act="kg" data-v="1" aria-label="Więcej o 1 kg">${ico('plus')}</button></div>`:''}
       <div class="clock${rd?' ready':''}" id="clock">${rd?Math.max(1,Math.ceil((A.endAt-Date.now())/1000)):mmss(A.left)}<small>${rd?'przygotuj się':A.mode==='pause'?'pauza':'sekund'}</small></div>`;
   } else {
     mid=`<div class="media">${gifHTML(e)}</div>
@@ -868,7 +884,11 @@ document.addEventListener('click', ev=>{
         else { const it=progressItem(prescribe(e,S.draft.plan),S.draft.plan); const k=S.draft.items.findIndex(x=>x.cd); k<0?S.draft.items.push(it):S.draft.items.splice(k,0,it); }
         save(); closeSheet(); render(); toast('Dodano'); } break;
     case 'exInfo': exInfo(t.dataset.id); break;
-    case 'start': if(D) startWorkout(D); break;
+    case 'start': if(!D) break; if(D.items.some(x=>!x.wu&&weighted(EX[x.id]))) kgSheet(); else startWorkout(D); break;
+    case 'kgAll': { const v2=Math.max(0,Math.round(((+S.settings.dbKg||0)+ +v)*10)/10); S.settings.dbKg=v2; for(const x of D.items) if(!x.wu&&weighted(EX[x.id])) x.kg=v2; save(); kgSheet(); break; }
+    case 'kgAllApply': { for(const x of D.items) if(!x.wu&&weighted(EX[x.id])) x.kg=+S.settings.dbKg||0; save(); kgSheet(); toast(`Ustawiono ${kgFmt(S.settings.dbKg)} kg we wszystkich ćwiczeniach`); break; }
+    case 'kgOne': { const x=D.items[i]; const nv=Math.max(0,Math.round(((+x.kg||0)+ +v)*10)/10); for(const y of D.items) if(y.id===x.id) y.kg=nv; save(); kgSheet(); break; }
+    case 'kgGo': closeSheet(); startWorkout(D); break;
     case 'saveFav': {
       sheet(`<h2>Zapisz trening</h2><p class="muted">Zapisany trening uruchomisz później jednym dotknięciem – z tymi samymi ćwiczeniami.</p><input type="text" id="favName" value="${esc(D.name)}" maxlength="40"><div class="row" style="margin-top:14px"><button class="btn grow" data-act="closeSheet">Anuluj</button><button class="btn pri grow" data-act="favOk">Zapisz</button></div>`); break; }
     case 'favOk': { const n=($('#favName').value||D.name).trim(); S.favorites=[{name:n,plan:structuredClone(D.plan),items:structuredClone(D.items)},...S.favorites.filter(f=>f.name!==n)].slice(0,30); save(); closeSheet(); render(); toast('Zapisano trening'); break; }
@@ -899,7 +919,7 @@ document.addEventListener('click', ev=>{
     case 'pause': if(A.mode==='run') A.left=(A.endAt-Date.now())/1000; else if(A.mode==='ready') A.left=cur().sec; A.mode='pause'; persistA(); drawPlayer(); break;
     case 'setDone': unlockAudio(); if(A.mode==='run'&&A.phase==='work') A.left=(A.endAt-Date.now())/1000; beep(880,.12); finishSet(); break;
     case 'reps': A.reps=Math.max(0,A.reps+ +v); drawPlayer(); break;
-    case 'kg': A.kg=Math.max(0,Math.round(((+A.kg||0)+ +v)*10)/10); persistA(); drawPlayer(); break;
+    case 'kg': A.kg=Math.max(0,Math.round(((+A.kg||0)+ +v)*10)/10); for(const y of A.w.items) if(y.id===cur().id) y.kg=A.kg; persistA(); drawPlayer(); break;
     case 'kgSet': A.kg=+v; persistA(); drawPlayer(); break;
     case 'prepDone': { unlockAudio(); A.prep=false; const it=cur(); say(`${kgFmt(A.kg)} kilogramów. ${it.sec?it.sec+' sekund':it.reps+' powtórzeń'}.`);
       if(it.sec){ A.left=it.sec; if(S.settings.autostart) startReady(); else A.mode='idle'; } persistA(); drawPlayer(); break; }

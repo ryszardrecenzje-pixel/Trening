@@ -1,5 +1,5 @@
 // Service worker: aplikacja działa offline, animacje ćwiczeń są zapamiętywane po pierwszym obejrzeniu.
-const VER = 'trening-v2.5.0';
+const VER = 'trening-v2.5.1';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'exercises.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
